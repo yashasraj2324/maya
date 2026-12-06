@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17
+    container_name: maya-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: maya_user
+      POSTGRES_PASSWORD: maya_password
+      POSTGRES_DB: maya_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - maya_pgdata:/var/lib/postgresql/data
+
+volumes:
+  maya_pgdata:
