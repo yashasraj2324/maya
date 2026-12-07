@@ -5,12 +5,20 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.api.router import api_router
 from app.infrastructure.llm.openai_adapter import OpenAIAdapter
+from app.modules.agent.chat_service import ChatService
+from app.modules.agent.orchestrator import AgentOrchestrator
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
     provider = OpenAIAdapter()
-    app.state.llm_provider = provider
+
+    chat_service = ChatService(provider)
+
+    app.state.agent_orchestrator = AgentOrchestrator(
+        chat_service
+    )
 
     yield
 
@@ -28,11 +36,3 @@ app.include_router(
     api_router,
     prefix="/api/v1",
 )
-
-
-@app.get("/")
-async def root():
-    return {
-        "message": "Welcome to MAYA",
-        "status": "running",
-    }

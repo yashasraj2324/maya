@@ -1,9 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.v1.dependencies import get_current_user
-from app.infrastructure.llm.dependencies import get_llm_provider
-from app.infrastructure.llm.interfaces import LLMProvider
-from app.modules.agent.chat_service import ChatService
+from app.modules.agent.dependencies import get_agent_orchestrator
+from app.modules.agent.orchestrator import AgentOrchestrator
 from app.modules.agent.schemas import ChatRequest, ChatResponse
 from app.modules.users.models import User
 
@@ -14,12 +13,11 @@ router = APIRouter()
 async def chat(
     data: ChatRequest,
     current_user: User = Depends(get_current_user),
-    llm: LLMProvider = Depends(get_llm_provider),
+    agent: AgentOrchestrator = Depends(get_agent_orchestrator),
 ):
-    service = ChatService(llm)
 
     try:
-        answer = await service.process_message(data.message)
+        answer = await agent.process_message(data.message)
 
         return ChatResponse(
             message=data.message,
@@ -29,5 +27,5 @@ async def chat(
     except RuntimeError:
         raise HTTPException(
             status_code=502,
-            detail="MAYA could not get a response from its AI provider.",
+            detail="MAYA's AI service is temporarily unavailable.",
         )
