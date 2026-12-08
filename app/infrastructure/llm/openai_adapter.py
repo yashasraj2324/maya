@@ -1,10 +1,11 @@
+from collections.abc import Sequence
 from typing import cast
 
 from openai import AsyncAzureOpenAI, OpenAIError
 from openai.types.responses import ResponseInputParam
 
 from app.core.config import settings
-from app.infrastructure.llm.interfaces import LLMProvider
+from app.infrastructure.llm.interfaces import ChatMessage, LLMProvider
 
 
 class OpenAIAdapter(LLMProvider):
@@ -20,7 +21,7 @@ class OpenAIAdapter(LLMProvider):
     async def generate(
         self,
         system_prompt: str,
-        messages: list[dict[str, str]],
+        messages: Sequence[ChatMessage],
     ) -> str:
         try:
             # On Azure, `model` is the deployment name, not the base model name.

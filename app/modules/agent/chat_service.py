@@ -1,4 +1,6 @@
-from app.infrastructure.llm.interfaces import LLMProvider
+from collections.abc import Sequence
+
+from app.infrastructure.llm.interfaces import ChatMessage, LLMProvider
 
 
 class ChatService:
@@ -8,7 +10,7 @@ class ChatService:
     async def process_message(
         self,
         user_message:str,
-        conversation_history:list[dict[str,str]]|None=None,
+        conversation_history:Sequence[ChatMessage]|None=None,
     )->str:
         system_prompt="""You are MAYA, a personal AI voice assistant.
 

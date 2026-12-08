@@ -4,7 +4,8 @@ import pytest
 import pytest_asyncio
 
 from app.main import app
-from app.modules.agent.dependencies import get_agent_orchestrator
+from app.modules.agent.dependencies import get_agent_orchestrator, get_context_manager
+from app.modules.conversations.context.context_manager import ContextManager
 
 
 class FakeAgent:
@@ -147,3 +148,32 @@ async def test_blank_conversation_id_starts_new_conversation(client, auth, fake_
 
     assert response.status_code == 200
     assert response.json()["conversation_id"]
+
+
+class WordTokenCounter:
+    def count_text(self, text):
+        return len(text.split())
+
+
+@pytest.mark.asyncio
+async def test_chat_trims_history_to_token_budget(client, auth, fake_agent):
+    # Budget of 3 "tokens": only the newest short message fits.
+    app.dependency_overrides[get_context_manager] = lambda: ContextManager(
+        WordTokenCounter(), max_history_tokens=3
+    )
+    try:
+        first = await client.post(
+            "/api/v1/chat", json={"message": "one two three four"}, headers=auth
+        )
+        conversation_id = first.json()["conversation_id"]
+        await client.post(
+            "/api/v1/chat",
+            json={"message": "next", "conversation_id": conversation_id},
+            headers=auth,
+        )
+    finally:
+        app.dependency_overrides.pop(get_context_manager, None)
+
+    # History: user(4 words), assistant "echo: one two three four"(5 words).
+    # Neither fits in 3 tokens, so nothing is sent as history.
+    assert fake_agent.calls[1] == ("next", [])

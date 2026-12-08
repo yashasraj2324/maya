@@ -1,4 +1,10 @@
-from typing import Protocol
+from collections.abc import Sequence
+from typing import Protocol, TypedDict
+
+
+class ChatMessage(TypedDict):
+    role: str
+    content: str
 
 
 class LLMProvider(Protocol):
@@ -6,6 +12,6 @@ class LLMProvider(Protocol):
     async def generate(
         self,
         system_prompt: str,
-        messages: list[dict[str, str]],
+        messages: Sequence[ChatMessage],
     ) -> str:
         ...

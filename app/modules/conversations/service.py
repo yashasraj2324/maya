@@ -2,20 +2,27 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infrastructure.llm.interfaces import ChatMessage
 from app.modules.conversations.models import Conversations, Message, utc_now
 from app.modules.conversations.repository import ConversationRepository
 from app.modules.agent.orchestrator import AgentOrchestrator
+from app.modules.conversations.context.context_manager import ContextManager
+
+# Upper bound on rows loaded per request; the ContextManager trims by tokens.
+HISTORY_FETCH_LIMIT = 51
 
 
 class ConversationService:
     def __init__(
         self,
         session: AsyncSession,
-        agent: AgentOrchestrator
+        agent: AgentOrchestrator,
+        context_manager: ContextManager,
     ):
         self.session = session
         self.repository = ConversationRepository(session)
         self.agent = agent
+        self.context_manager = context_manager
 
     async def chat(
         self,
@@ -42,14 +49,17 @@ class ConversationService:
             )
             await self.session.commit()
 
-            # Load previous context plus the newly saved message.
+            # Load a window of recent messages plus the newly saved one,
+            # then let the token budget decide how much history to keep.
             recent = await self.repository.get_recent_messages(
-                conversation_id, limit=21
+                conversation_id, limit=HISTORY_FETCH_LIMIT
             )
-            history = [
-                {"role": item.role, "content": item.content}
-                for item in recent[:-1]
-            ]
+            history = self.context_manager.build_context(
+                [
+                    ChatMessage(role=item.role, content=item.content)
+                    for item in recent[:-1]
+                ]
+            )
 
             # Generate the response through LangGraph.
             answer = await self.agent.process_message(

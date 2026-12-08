@@ -5,7 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user
 from app.infrastructure.database.session import get_db
-from app.modules.agent.dependencies import get_agent_orchestrator
+from app.modules.agent.dependencies import (
+    get_agent_orchestrator,
+    get_context_manager,
+)
 from app.modules.agent.orchestrator import AgentOrchestrator
 from app.modules.agent.schemas import (
     ChatRequest,
@@ -13,6 +16,7 @@ from app.modules.agent.schemas import (
     ConversationOut,
     MessageOut,
 )
+from app.modules.conversations.context.context_manager import ContextManager
 from app.modules.conversations.service import ConversationService
 from app.modules.users.models import User
 
@@ -27,8 +31,9 @@ NOT_FOUND = HTTPException(
 def get_conversation_service(
     session: AsyncSession = Depends(get_db),
     agent: AgentOrchestrator = Depends(get_agent_orchestrator),
+    context_manager: ContextManager = Depends(get_context_manager),
 ) -> ConversationService:
-    return ConversationService(session, agent)
+    return ConversationService(session, agent, context_manager)
 
 
 @router.post("/chat", response_model=ChatResponse)
