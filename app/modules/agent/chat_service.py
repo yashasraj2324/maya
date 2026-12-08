@@ -5,7 +5,11 @@ class ChatService:
     def __init__(self,llm:LLMProvider):
         self.llm=llm
         
-    async def process_message(self,message:str)->str:
+    async def process_message(
+        self,
+        user_message:str,
+        conversation_history:list[dict[str,str]]|None=None,
+    )->str:
         system_prompt="""You are MAYA, a personal AI voice assistant.
 
         Personality:
@@ -17,8 +21,11 @@ class ChatService:
 
         Your purpose is to assist with conversations,
         productivity and personal organization."""
+        messages=list(conversation_history or [])
+        messages.append({"role":"user","content":user_message})
+
         return await self.llm.generate(
             system_prompt=system_prompt,
-            user_message=message,
+            messages=messages,
         )
     

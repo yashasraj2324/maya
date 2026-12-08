@@ -5,7 +5,9 @@ from app.modules.agent.orchestrator import AgentOrchestrator
 
 class FakeChatService:
 
-    async def process_message(self, message: str) -> str:
+    async def process_message(
+        self, message: str, conversation_history=None
+    ) -> str:
         return f"MAYA received: {message}"
 
 
@@ -13,7 +15,7 @@ class FakeChatService:
 async def test_agent_graph_execution():
 
     orchestrator = AgentOrchestrator(
-        FakeChatService()
+        FakeChatService()  # type: ignore[arg-type]
     )
 
     result = await orchestrator.process_message(

@@ -7,7 +7,8 @@ class AgentNodes:
         
     async def generate_response(self,state: AgentState,) -> dict:
         answer=await self.chat_service.process_message(
-            state['user_message']
+            state['user_message'],
+            conversation_history=state["conversation_history"]
         )
         return {
             "response":answer

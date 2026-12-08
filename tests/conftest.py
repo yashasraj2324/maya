@@ -11,6 +11,7 @@ from app.main import app
 from app.infrastructure.database.base import Base
 from app.infrastructure.database.session import get_db
 from app.modules.users import User
+from app.modules.conversations.models import Conversations, Message  # noqa: F401
 
 load_dotenv()
 

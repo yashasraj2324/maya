@@ -1,4 +1,7 @@
+from typing import cast
+
 from openai import AsyncAzureOpenAI, OpenAIError
+from openai.types.responses import ResponseInputParam
 
 from app.core.config import settings
 from app.infrastructure.llm.interfaces import LLMProvider
@@ -14,13 +17,17 @@ class OpenAIAdapter(LLMProvider):
             max_retries=2,
         )
 
-    async def generate(self, system_prompt: str, user_message: str) -> str:
+    async def generate(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+    ) -> str:
         try:
             # On Azure, `model` is the deployment name, not the base model name.
             response = await self.client.responses.create(
                 model=settings.AZURE_OPENAI_DEPLOYMENT,
                 instructions=system_prompt,
-                input=user_message,
+                input=cast(ResponseInputParam, messages),
             )
             output = response.output_text
             if not output:

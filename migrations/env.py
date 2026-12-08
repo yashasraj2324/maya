@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from app.core.config import settings
 from app.infrastructure.database.base import Base
 from app.modules.users import User
+from app.modules.conversations.models import Conversations, Message  # noqa: F401
 from alembic import context
 
 # this is the Alembic Config object, which provides
